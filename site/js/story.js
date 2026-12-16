@@ -41,7 +41,10 @@ async function boot() {
   const engine = createEngine(canvas, { scenes: SCENES, shapes: SHAPES, debug: q.get('debug') === '1', onLost: () => { running = false; fallback(); } });
   if (!engine) return fallback();
 
-  root.classList.add('gl');
+  // switch layouts with transitions off, or every caption fades out on top of the others
+  root.classList.add('gl', 'boot');
+  void document.body.offsetHeight;
+  root.classList.remove('boot');
   const sections = [...document.querySelectorAll('.scene')];
   const rail = [...document.querySelectorAll('.rail a')];
   const progressLine = document.querySelector('.progress');
