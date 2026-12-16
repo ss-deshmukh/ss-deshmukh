@@ -1,131 +1,30 @@
-import { createOS } from "./os.js";
+// Home page: the scene table (which shape each chapter shows and how the camera frames it).
 
-const params = new URLSearchParams(location.search);
-const pct = document.getElementById("loader-pct");
-const hudMenu = document.querySelector(".hud-menu");
-const os = createOS();
-const apps = new Set(os.apps);
-let room = null;
+import { start } from './story.js';
+import { ORBIT, ROAD } from './scenes.js';
 
-function wantsFallback() {
-  return (
-    params.has("fallback") ||
-    !("WebGL2RenderingContext" in window) ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    navigator.connection?.saveData === true ||
-    (navigator.deviceMemory ?? 8) <= 2
-  );
-}
+import { face } from './shapes/face.js';
+import { quadruped } from './shapes/quadruped.js';
+import { pipeline } from './shapes/pipeline.js';
+import { merkle } from './shapes/merkle.js';
+import { chain } from './shapes/chain.js';
+import { polkadot } from './shapes/polkadot.js';
+import { hobbies } from './shapes/hobbies.js';
+import { road } from './shapes/road.js';
 
-// The 2M-splat world needs a strong GPU (an integrated one manages ~20 fps), so the
-// 500K version is the default and the full one is reserved for GPUs known to cope.
-const STRONG_GPU = /NVIDIA|GeForce|Quadro|Radeon (RX|Pro)|Apple M\d/i;
+const SHAPES = { face, quadruped, pipeline, merkle, chain, polkadot, hobbies, road };
 
-function gpuName() {
-  const gl = document.createElement("canvas").getContext("webgl2");
-  const info = gl?.getExtension("WEBGL_debug_renderer_info");
-  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  return name;
-}
+const SCENES = [
+  { ...ORBIT, id: 'hello',     shape: 'face',      side: 'left',  yaw: 0.0,   pitch: 0.02, box: [2.5, 2.5], size: 0.012, aperture: 0.06, aura: [0.16, 0.14, 0.36] },
+  { ...ORBIT, id: 'robotics',  shape: 'quadruped', side: 'right', yaw: -0.55, pitch: 0.18, box: [2.4, 1.5], size: 0.013, aperture: 0.08, aura: [0.10, 0.18, 0.32] },
+  { ...ORBIT, id: 'data',      shape: 'pipeline',  side: 'left',  yaw: 0.12,  pitch: 0.10, box: [4.0, 1.8], size: 0.013, aperture: 0.06, aura: [0.06, 0.22, 0.24] },
+  { ...ORBIT, id: 'barcelona', shape: 'merkle',    side: 'right', yaw: -0.25, pitch: 0.10, box: [2.5, 2.1], size: 0.013, aperture: 0.08, aura: [0.28, 0.10, 0.12] },
+  { ...ORBIT, id: 'biochain',  shape: 'chain',     side: 'left',  yaw: 0.48,  pitch: 0.20, box: [3.9, 1.7], size: 0.013, aperture: 0.08, aura: [0.30, 0.20, 0.06] },
+  { ...ORBIT, id: 'pala',      shape: 'polkadot',  side: 'right', yaw: 0.0,   pitch: 0.05, box: [2.3, 2.3], size: 0.012, aperture: 0.07, aura: [0.16, 0.15, 0.30] },
+  { ...ORBIT, id: 'life',      shape: 'hobbies',   side: 'left',  yaw: -0.15, pitch: 0.42, box: [3.6, 1.8], size: 0.013, aperture: 0.08, aura: [0.30, 0.12, 0.16] },
+  { ...ROAD, id: 'reveal',  side: 'left',   eye: [0, 7, 12],      target: [0, 0, -22],   shift: [[0.22, 0], [0, 0.25]],  size: 0.035, person: 0, fog: 0.018, dawn: 0.30 },
+  { ...ROAD, id: 'road',    side: 'right',  eye: [2.2, 1.5, 5.0], target: [1.0, 0.4, -6], shift: [[-0.40, 0.04], [0, 0.45]], size: 0.035, person: 1, fog: 0.030, dawn: 0.60 },
+  { ...ROAD, id: 'contact', side: 'center', eye: [0.3, 1.0, 6.0], target: [0, 3.3, -10],  shift: [[0, 0], [0, 0.10]],     size: 0.035, person: 1, fog: 0.030, dawn: 1.00 },
+];
 
-function wantsLowRes() {
-  const forced = params.get("splat");
-  if (forced === "low") return true;
-  if (forced === "full") return false;
-  if (matchMedia("(pointer: coarse), (max-width: 820px)").matches) return true;
-  return !STRONG_GPU.test(gpuName());
-}
-
-const mode = () => document.body.dataset.mode;
-const setMode = (value) => (document.body.dataset.mode = value);
-
-function currentApp() {
-  const id = decodeURIComponent(location.hash.slice(1));
-  return apps.has(id) ? id : null;
-}
-
-// The hash is the single source of truth: #app means that app is open in the OS, no hash means the room.
-// Changes are applied one at a time so a flight always finishes before the next one starts.
-let queue = Promise.resolve();
-function route() {
-  queue = queue.then(applyRoute).catch(console.error);
-}
-
-async function applyRoute() {
-  const app = currentApp();
-  hudMenu.open = false;
-  if (app) {
-    if (os.visible) return os.open(app);
-    if (room) {
-      await room.flyTo(app);
-      room.setPaused(true);
-    }
-    const shown = os.show({ animate: mode() !== "fallback" });
-    os.open(app);
-    await shown;
-  } else {
-    // "Exit to room" is a plain href="#"; tidy the leftover fragment.
-    if (location.href.endsWith("#")) history.replaceState(null, "", location.pathname + location.search);
-    if (!os.visible || mode() === "fallback") return;
-    await os.hide();
-    if (room) {
-      room.setPaused(false);
-      await room.flyHome();
-    }
-  }
-}
-
-os.onNavigate = (id, { quiet = false } = {}) => {
-  const url = id ? `#${id}` : location.pathname + location.search;
-  if (quiet) return history.replaceState(null, "", url);
-  if (id) return (location.hash = id);
-  history.pushState(null, "", url);
-  route();
-};
-
-window.addEventListener("hashchange", route);
-
-function enterFallback() {
-  setMode("fallback");
-  if (!currentApp()) history.replaceState(null, "", "#about");
-  route();
-}
-
-async function bootRoom() {
-  const editing = params.has("edit");
-  const [{ createRoom }, world] = await Promise.all([
-    import("./room.js"),
-    fetch("data/world.json").then((r) => r.json()),
-  ]);
-  const built = await createRoom(document.getElementById("room"), world, {
-    lowRes: wantsLowRes(),
-    drift: !editing,
-    onProgress: (e) => {
-      if (e.lengthComputable) pct.textContent = `${Math.round((e.loaded / e.total) * 100)}%`;
-    },
-    onSelect: (id) => (location.hash = id),
-  });
-  // Let any route that started while loading finish before the room joins in.
-  await queue;
-  room = built;
-  if (os.visible) room.setPaused(true);
-  setMode("room");
-
-  if (params.has("debug")) window.__room = room;
-  if (editing) {
-    const { startEdit } = await import("./edit.js");
-    const list = os.apps.map((id) => ({ id, label: document.getElementById(`app-${id}`).dataset.title }));
-    window.__edit = startEdit(room, world, list);
-  }
-}
-
-if (wantsFallback()) {
-  enterFallback();
-} else {
-  route();
-  bootRoom().catch((err) => {
-    console.error(err);
-    enterFallback();
-  });
-}
+start({ scenes: SCENES, shapes: SHAPES });
