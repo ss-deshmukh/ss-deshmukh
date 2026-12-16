@@ -2,7 +2,7 @@
 
 <img src="assets/readme-dots.svg" width="860" alt="SS Deshmukh: data engineer, full-stack, blockchain" />
 
-<img src="assets/readme-ascii.svg" width="336" alt="Skiing, in ASCII" />
+<img src="assets/readme-orbit.svg" width="860" alt="The planets circling the sun, in ASCII" />
 
 ![](https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=ss-deshmukh&theme=github_dark)
 
