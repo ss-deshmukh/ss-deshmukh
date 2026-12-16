@@ -16,7 +16,8 @@ WORDS = ['SS DESHMUKH', 'DATA ENGINEER', 'FULL-STACK', 'BLOCKCHAIN']
 W, H, N = 860, 150, 560          # canvas, dot count
 MOVE, HOLD, IN = 1.4, 2.2, 1.6   # seconds: morph, hold on a word, drift in / out
 WAVE = 0.5                       # seconds a morph sweeps across from left to right
-COLOR = '#A78BFA'
+COLOR = '#FFFFFF'
+LIGHT = '#24292F'                # used when GitHub is in light mode, where white would vanish
 SEED = 7
 
 
@@ -97,7 +98,7 @@ def main():
         dots.append(f'<circle r="{r:.1f}" opacity="{op:.2f}"><animateTransform attributeName="transform" type="translate" '
                     f'dur="{total:.1f}s" repeatCount="indefinite" calcMode="spline" keyTimes="{kt}" keySplines="{ks}" values="{moves}"/></circle>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{", ".join(WORDS)}">'
-           f'<title>{" · ".join(WORDS)}</title><g fill="{COLOR}">{"".join(dots)}</g></svg>\n')
+           f'<title>{" · ".join(WORDS)}</title><style>@media (prefers-color-scheme: light) {{ g {{ fill: {LIGHT} }} }}</style><g fill="{COLOR}">{"".join(dots)}</g></svg>\n')
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(svg)
     print(f'{OUT.relative_to(ROOT)}: {N} dots, {total:.1f}s loop, {len(svg) / 1024:.0f} KB')
@@ -107,7 +108,7 @@ def main():
         for k, pts in enumerate([start] + words):
             img = Image.new('RGB', (W, H), (13, 17, 23)); dr = ImageDraw.Draw(img)
             for x, y in pts:
-                dr.ellipse((x - 1.8, y - 1.8, x + 1.8, y + 1.8), fill=(167, 139, 250))
+                dr.ellipse((x - 1.8, y - 1.8, x + 1.8, y + 1.8), fill=(255, 255, 255))
             img.save(d / f'dots-{k}.png')
 
 
