@@ -7,6 +7,8 @@ layout(location = 0) in vec4 aFrom;
 layout(location = 1) in vec4 aTo;
 layout(location = 2) in vec4 aRand;
 layout(location = 3) in float aOrder;
+layout(location = 4) in vec4 aFromCol;
+layout(location = 5) in vec4 aToCol;
 
 uniform mat4 uView, uProj;
 uniform vec2 uRes;
@@ -102,7 +104,10 @@ void main() {
 
   gl_Position = clip;
   gl_PointSize = min(size, uMaxPoint);
-  vColor = tintColor(tint);
+  // a shape may give a dot its own colour; alpha 0 keeps the ivory/saffron tint
+  vec3 cFrom = mix(tintColor(aFrom.w), aFromCol.rgb, aFromCol.a);
+  vec3 cTo = mix(tintColor(aTo.w), aToCol.rgb, aToCol.a);
+  vColor = mix(tintColor(tint), mix(cFrom, cTo, e), step(0.001, aFromCol.a + aToCol.a));
   vAlpha = alpha;
   vSoft = clamp(coc * 1.5, 0.0, 1.0);
   vStride = uTime * 5.0 + aRand.x * 6.2831;

@@ -116,6 +116,6 @@ function rising() {
   };
 }
 
-export function book() {
-  return compose(71, STRUCT, [still(pages()), paper(), sheet(), rising()], (x, y) => (y > DY + 0.3 ? 2 + y : Math.abs(x)));
-}
+const order = (x, y) => (y > DY + 0.3 ? 2 + y : Math.abs(x));
+export const bookOf = (count) => compose(71, count, [still(pages()), paper(), sheet(), rising()], order);
+export function book() { return bookOf(STRUCT); }

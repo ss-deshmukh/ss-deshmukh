@@ -47,7 +47,7 @@ export class Sketch {
 
   add(want, gen, opts, defaults) {
     const o = { ...defaults, ...opts };
-    this.items.push({ want: Math.max(0, want / (o.pitch ** (defaults === SURFACE ? 2 : 1))), gen, tint: o.tint, jitter: o.jitter ?? 0.003 });
+    this.items.push({ want: Math.max(0, want / (o.pitch ** (defaults === SURFACE ? 2 : 1))), gen, tint: o.tint, color: o.color, jitter: o.jitter ?? 0.003 });
     return this;
   }
 
@@ -170,20 +170,41 @@ export class Sketch {
     }, opts, SURFACE);
   }
 
+  // precomputed points (xyz triplets), e.g. from loadPoints(); opts.at offsets, opts.scale scales,
+  // opts.rgb gives each source point its own colour (RGB bytes, from loadRGB())
+  dots(xyz, opts = {}) {
+    const total = xyz.length / 3, sc = opts.scale ?? 1, at = v3(opts.at || [0, 0, 0]);
+    const item = { want: opts.want ?? total, tint: opts.tint ?? 0, color: opts.color, rgb: opts.rgb, jitter: opts.jitter ?? 0 };
+    item.gen = (n, out, off, rand) => {
+      item.pick = new Int32Array(n);
+      for (let j = 0; j < n; j++) {
+        const q = spread(j, n, total) * 3, k = (off + j) * 4, extra = j >= total ? 0.006 : 0;
+        item.pick[j] = q / 3;
+        out[k] = at[0] + xyz[q] * sc + (rand() - 0.5) * extra;
+        out[k + 1] = at[1] + xyz[q + 1] * sc + (rand() - 0.5) * extra;
+        out[k + 2] = at[2] + xyz[q + 2] * sc;
+      }
+    };
+    this.items.push(item);
+    return this;
+  }
+
   cloud(fn, want, opts) {
     this.items.push({ want, gen: (n, out, off, rand) => {
       for (let j = 0; j < n; j++) {
         const p = fn(rand), k = (off + j) * 4;
         out[k] = p[0]; out[k + 1] = p[1]; out[k + 2] = p[2];
       }
-    }, tint: opts?.tint ?? -0.45, jitter: opts?.jitter ?? 0 });
+    }, tint: opts?.tint ?? -0.45, color: opts?.color, jitter: opts?.jitter ?? 0 });
     return this;
   }
 
   wants() { return this.items.reduce((s, it) => s + it.want, 0); }
 
+  // positions as xyzw (w = tint); out.colors holds RGBA bytes when any item has a colour
   emit(count, rand) {
     const out = new Float32Array(count * 4);
+    const col = this.items.some((it) => it.color || it.rgb) ? new Uint8Array(count * 4) : null;
     const counts = split(count, this.items.map((it) => it.want));
     let off = 0;
     this.items.forEach((it, i) => {
@@ -193,9 +214,17 @@ export class Sketch {
         const k = (off + j) * 4;
         if (it.jitter) { out[k] += (rand() - 0.5) * 2 * it.jitter; out[k + 1] += (rand() - 0.5) * 2 * it.jitter; out[k + 2] += (rand() - 0.5) * 2 * it.jitter; }
         out[k + 3] = typeof it.tint === 'function' ? it.tint(out[k], out[k + 1], out[k + 2], rand) : it.tint;
+        if (col && it.rgb) {
+          const q = it.pick[j] * 3;
+          col[k] = it.rgb[q]; col[k + 1] = it.rgb[q + 1]; col[k + 2] = it.rgb[q + 2]; col[k + 3] = 255;
+        } else if (col && it.color) {
+          const c = typeof it.color === 'function' ? it.color(out[k], out[k + 1], out[k + 2], rand) : it.color;
+          col[k] = c[0] * 255; col[k + 1] = c[1] * 255; col[k + 2] = c[2] * 255; col[k + 3] = 255;
+        }
       }
       off += n;
     });
+    out.colors = col;
     return out;
   }
 }
@@ -220,6 +249,30 @@ function writeTube(out, k, fn, u, radius, phi) {
   out[k] = p[0] + a[0] * c + b[0] * s; out[k + 1] = p[1] + a[1] * c + b[1] * s; out[k + 2] = (p[2] || 0) + a[2] * c + b[2] * s;
 }
 
+// Point files written by scripts/make-points.py: name.bin is Int16 xyz (value / 8192 = world units),
+// name.rgb (logos only) is one RGB byte triple per point.
+const loaded = {};
+async function bytesOf(file) {
+  const url = new URL(`../../assets/data/${file}`, import.meta.url);
+  if (url.protocol === 'file:') return Uint8Array.from(await (await import('node:fs/promises')).readFile(url)).buffer;   // Node checks
+  return (await fetch(url)).arrayBuffer();
+}
+export async function loadRGB(name) {
+  return (loaded[name + '.rgb'] ??= new Uint8Array(await bytesOf(name + '.rgb')));
+}
+export const rgbOf = (name) => loaded[name + '.rgb'];
+export async function loadPoints(name) {
+  if (loaded[name]) return loaded[name];
+  const bytes = await bytesOf(name + '.bin');
+  const raw = new Int16Array(bytes), pts = new Float32Array(raw.length);
+  for (let i = 0; i < raw.length; i++) pts[i] = raw[i] / 8192;
+  return (loaded[name] = pts);
+}
+export const points = (name) => {
+  if (!loaded[name]) throw new Error(`points "${name}" not loaded`);
+  return loaded[name];
+};
+
 // largest remainder split of `count` in proportion to `wants`
 export function split(count, wants) {
   const total = wants.reduce((s, w) => s + w, 0) || 1;
@@ -234,14 +287,14 @@ export function split(count, wants) {
 // Groups ------------------------------------------------------------------
 // A group is { want, fixed?, make(count, rand) -> { local, tick? } }.
 
-export const still = (sketch) => ({ want: sketch.wants(), make: (n, r) => ({ local: sketch.emit(n, r) }) });
+export const still = (sketch) => ({ want: sketch.wants(), make: (n, r) => { const e = sketch.emit(n, r); return { local: e, colors: e.colors }; } });
 
 // a sketch whose dots are moved each frame from their base positions
 export const moving = (sketch, setup) => ({
   want: sketch.wants(),
   make: (n, r) => {
     const base = sketch.emit(n, r);
-    return { local: base.slice(), tick: setup(base, n, r) };
+    return { local: base.slice(), colors: base.colors, tick: setup(base, n, r) };
   },
 });
 
@@ -262,11 +315,12 @@ export function compose(seed, count, groups, orderFn = (x) => x) {
   const counts = groups.map((g, i) => (g.fixed ? g.want : free[i]));
   const data = new Float32Array(count * 4);
   const parts = [];
-  let off = 0;
+  let off = 0, colors = null;
   groups.forEach((g, gi) => {
     const n = counts[gi];
     const r = g.make(n, rng(seed * 7919 + gi * 104729 + 17));
     data.set(r.local.subarray(0, n * 4), off * 4);
+    if (r.colors) { colors ??= new Uint8Array(count * 4); colors.set(r.colors.subarray(0, n * 4), off * 4); }
     if (r.tick) parts.push([r.tick, off, n]);
     off += n;
   });
@@ -280,8 +334,28 @@ export function compose(seed, count, groups, orderFn = (x) => x) {
   }
   for (let i = 0; i < count; i++) order[i] = (order[i] - lo) / (hi - lo || 1);
   const want = groups.reduce((s, g) => s + g.want, 0);
-  return { data, order, update, count, want };
+  return { data, order, update, count, want, colors };
 }
+
+// a whole shape (built for n dots) used as one group of another, placed by scale and offset
+export const nested = (want, build, scale = 1, at = [0, 0, 0]) => ({
+  want,
+  make(n) {
+    const inner = build(n);
+    return {
+      local: new Float32Array(n * 4),
+      colors: inner.colors,
+      tick(t, d, off) {
+        inner.update(t);
+        const src = inner.data;
+        for (let i = 0; i < n; i++) {
+          const k = i * 4, o = (off + i) * 4;
+          d[o] = at[0] + src[k] * scale; d[o + 1] = at[1] + src[k + 1] * scale; d[o + 2] = at[2] + src[k + 2] * scale; d[o + 3] = src[k + 3];
+        }
+      },
+    };
+  },
+});
 
 // The shared field: dim dust around every shape, the same in each.
 export function makeField(seed = 99) {

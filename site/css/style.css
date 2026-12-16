@@ -58,6 +58,14 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
 .stats dd { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(1.5rem, 2.4vw, 2.25rem); line-height: 1.1; color: var(--ink); }
 .stats dt { margin-top: 0.2rem; }
 
+.roles { display: grid; gap: 0.7rem; margin: 0; max-width: 36em; }
+.roles div { padding-left: 0.9rem; border-left: 1px solid var(--line); }
+.roles dt { font-weight: 600; color: var(--ink); line-height: 1.3; }
+.roles dt span { display: block; font-family: var(--mono); font-weight: 500; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); margin-top: 0.1rem; }
+.roles dd { margin: 0.15rem 0 0; color: var(--ink-2); font-size: 0.92em; line-height: 1.45; }
+#data .roles div:nth-child(2) { border-left-color: rgba(0, 164, 239, 0.7); }
+#data .roles div:nth-child(3) { border-left-color: rgba(31, 122, 255, 0.55); }
+
 /* ---------- pills ---------- */
 
 .links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
@@ -103,9 +111,8 @@ html:not(.gl) .caption .links { margin-top: 1.4rem; }
 html:not(.gl) .big { font-size: clamp(4rem, 14vw, 8rem); }
 html:not(.gl) .bar { position: absolute; }
 
-/* hold the article back until the engine decides, so the page does not flash */
-html.js:not(.gl):not(.nogl) main { visibility: hidden; animation: show-late 0s 2.5s forwards; }
-@keyframes show-late { to { visibility: visible; } }
+/* hold the article back until the engine is up; if it fails the page reloads (see story.js), so the plain layout never flashes */
+html.js:not(.gl):not(.nogl) main { visibility: hidden; }
 
 /* ---------- the cinematic page ---------- */
 
@@ -117,7 +124,7 @@ html.js:not(.gl):not(.nogl) main { visibility: hidden; animation: show-late 0s 2
 .gl .scrim { display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 .gl main { position: relative; z-index: 2; }
 
-.gl .scene { height: 150vh; height: 150lvh; position: relative; }
+.gl .scene { height: 100vh; height: 100lvh; position: relative; }
 .gl #hello, .gl #contact { height: 100vh; height: 100lvh; }
 
 .gl .caption {
@@ -205,6 +212,7 @@ html.js:not(.gl):not(.nogl) main { visibility: hidden; animation: show-late 0s 2
   .gl .caption .body { font-size: 0.8rem; line-height: 1.4; }
   .gl .big { font-size: clamp(3.5rem, 24vh, 6rem); }
   .gl .cue { display: none; }
+  .gl .roles dd, .gl #data .caption .body, .gl #biochain .small { display: none; }
   .gl .pill { font-size: 0.8rem; padding: 0.45em 0.85em; }
   .gl .stats dd { font-size: 1.15rem; }
   .bar { padding-top: 10px; padding-bottom: 10px; }
@@ -235,6 +243,8 @@ html.js:not(.gl):not(.nogl) main { visibility: hidden; animation: show-late 0s 2
   .gl [data-side="center"] .caption { text-align: center; align-items: center; bottom: auto; top: 22%; }
   .gl [data-side="center"] .links { justify-content: center; }
   .gl #contact .caption { gap: 1rem; }
+  .gl .roles { gap: 0.4rem; }
+  .gl .roles dd, .gl #data .caption .body, .gl #biochain .small, .gl #robotics .small { display: none; }
 }
 
 /* transitions off for debug captures */
@@ -246,83 +256,3 @@ html.js:not(.gl):not(.nogl) main { visibility: hidden; animation: show-late 0s 2
 }
 .reduce .gl .caption > *, .reduce.gl .caption > * { transform: none !important; }
 
-/* ---------- facts sheet ---------- */
-
-dialog#facts {
-  margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--line);
-  width: min(46rem, 100vw); max-width: 100vw; height: 100%; max-height: 100%;
-  background: rgba(9, 11, 18, 0.92); color: var(--ink);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-  overflow-y: auto; overscroll-behavior: contain;
-}
-dialog#facts[open] { animation: slide-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-dialog#facts::backdrop { background: rgba(4, 5, 9, 0.55); }
-@keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { dialog#facts[open] { animation: none; } }
-
-.facts-head {
-  position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto; gap: 1rem 1rem;
-  padding: calc(1.6rem + env(safe-area-inset-top)) clamp(20px, 5vw, 3rem) 1rem; background: #090b12; border-bottom: 1px solid var(--line);
-}
-.facts-head h2 { font-size: 2rem; line-height: 1.1; }
-.facts-head p { margin: 0.2rem 0 0; color: var(--ink-2); font-size: 0.95rem; }
-.facts-close {
-  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; cursor: pointer;
-  font-size: 1.4rem; line-height: 1; display: grid; place-items: center;
-}
-.facts-close:hover { border-color: var(--accent); }
-.facts-chips { grid-column: 1 / -1; display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 4px; }
-.facts-chips::-webkit-scrollbar { display: none; }
-.facts-chips a {
-  flex: none; font-size: 0.78rem; font-weight: 500; text-decoration: none; padding: 0.35em 0.85em;
-  border: 1px solid var(--line); border-radius: 99px; color: var(--ink-2);
-}
-.facts-chips a:hover { color: var(--ink); border-color: var(--accent); }
-
-.facts-body { padding: 0.5rem clamp(20px, 5vw, 3rem) 4rem; font-size: 0.98rem; }
-.facts-body section { padding: 2rem 0 0.5rem; scroll-margin-top: 9.5rem; }
-.facts-body section + section { border-top: 1px solid var(--line); margin-top: 1.5rem; }
-.facts-body h3 {
-  margin: 0 0 1.2rem; font-family: var(--mono); font-weight: 500; font-size: 0.72rem; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--accent);
-}
-.facts-body h4 { margin: 1.4rem 0 0.4rem; font-weight: 600; font-size: 1rem; }
-.facts-body p, .facts-body li { color: var(--ink-2); }
-.facts-body p { margin: 0.5rem 0; }
-.facts-body .lead { color: var(--ink); font-family: var(--serif); font-weight: 300; font-size: 1.35rem; line-height: 1.35; }
-.facts-body ul { margin: 0.5rem 0; padding-left: 1.1rem; }
-.facts-body li { margin: 0.3rem 0; }
-.facts-body li::marker { color: var(--ink-3); }
-.facts-body b { color: var(--ink); font-weight: 600; }
-.facts-body .stats { margin: 1.4rem 0; }
-.entry { padding: 0.2rem 0 1rem; }
-.entry h4 { margin: 0.8rem 0 0.15rem; }
-.entry .org { margin: 0; color: var(--ink-2); }
-.entry .when { margin: 0.15rem 0 0.4rem; }
-.entry .tech { text-transform: none; letter-spacing: 0.02em; margin: 0.6rem 0; }
-.entry .links { margin-top: 0.7rem; }
-.facts-body .tag { vertical-align: 0.1em; }
-.stack div, .contact div { display: grid; grid-template-columns: 12rem 1fr; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
-.stack, .contact { margin: 0; }
-.stack dt, .contact dt { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); padding-top: 0.2rem; }
-.stack dd, .contact dd { margin: 0; color: var(--ink-2); }
-.contact a { text-decoration: none; color: var(--ink); }
-.contact a:hover { color: var(--accent); }
-.services { list-style: none; padding: 0 !important; display: grid; gap: 0.6rem; }
-.services a {
-  display: block; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; text-decoration: none;
-  transition: border-color 0.2s, background-color 0.2s;
-}
-.services a:hover { border-color: var(--accent); background: rgba(255, 162, 69, 0.05); }
-.services span { display: block; color: var(--ink-2); font-size: 0.92rem; margin-top: 0.15rem; }
-@media (max-width: 560px) {
-  .stack div, .contact div { grid-template-columns: 1fr; gap: 0.1rem; }
-}
-
-/* no JavaScript: the facts sheet sits inline under the article */
-html:not(.js) dialog#facts {
-  max-width: 44rem; width: auto; height: auto; margin: 0 auto; border: 0; background: transparent;
-  -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
-}
-html:not(.js) .facts-head { position: static; background: transparent; padding-inline: 20px; }
-html:not(.js) .facts-body { padding-inline: 20px; }

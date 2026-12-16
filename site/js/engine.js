@@ -2,7 +2,7 @@
 
 import { N, STRUCT, FIELD, rng, makeField } from './shapes/kit.js';
 import { DOT_VS, DOT_FS, BG_VS, BG_FS } from './shaders.js';
-import { SCENES, SHAPES, PERSON_H, HORIZON_Z, isStacked, sceneCamera } from './scenes.js';
+import { PERSON_H, HORIZON_Z, isStacked, sceneCamera } from './scenes.js';
 import * as M from './mat4.js';
 
 const KEYS = ['fov', 'size', 'aperture', 'fog', 'dawn', 'person', 'sway', 'turb'];
@@ -24,7 +24,7 @@ function program(gl, vs, fs) {
   return { p, u };
 }
 
-export function createEngine(canvas, { debug = false, onLost } = {}) {
+export function createEngine(canvas, { scenes: SCENES, shapes: SHAPES, debug = false, onLost } = {}) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
   if (!gl) return null;
 
@@ -37,6 +37,8 @@ export function createEngine(canvas, { debug = false, onLost } = {}) {
   // shapes ---------------------------------------------------------------
   const field = makeField();
   const shapes = {};
+  const noColor = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, noColor); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(N * 4), gl.STATIC_DRAW);
   let seed = 1;
   for (const [name, make] of Object.entries(SHAPES)) {
     const shape = make();
@@ -53,7 +55,15 @@ export function createEngine(canvas, { debug = false, onLost } = {}) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, cpu.byteLength, gl.DYNAMIC_DRAW);
     const orderBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, orderBuf); gl.bufferData(gl.ARRAY_BUFFER, order, gl.STATIC_DRAW);
-    shapes[name] = { name, shape, perm, cpu, buf, orderBuf, usesField, stamp: -1 };
+    // optional per-dot colour (alpha 0 = use the tint), fixed for the shape's life
+    let colBuf = noColor;
+    if (shape.colors) {
+      const col = new Uint8Array(N * 4);
+      for (let i = 0; i < n; i++) col.set(shape.colors.subarray(i * 4, i * 4 + 4), perm[i] * 4);
+      colBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, colBuf); gl.bufferData(gl.ARRAY_BUFFER, col, gl.STATIC_DRAW);
+    }
+    shapes[name] = { name, shape, perm, cpu, buf, orderBuf, colBuf, usesField, stamp: -1 };
     if (debug) console.log(`[dots] ${name}: wants ${Math.round(shape.want)}, gets ${n}, scale ${(n / shape.want).toFixed(2)}`);
   }
 
@@ -68,7 +78,7 @@ export function createEngine(canvas, { debug = false, onLost } = {}) {
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, randBuf);
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
-  for (const loc of [0, 1, 3]) gl.enableVertexAttribArray(loc);
+  for (const loc of [0, 1, 3, 4, 5]) gl.enableVertexAttribArray(loc);
   const bgVao = gl.createVertexArray();
 
   let pair = '';
@@ -80,6 +90,8 @@ export function createEngine(canvas, { debug = false, onLost } = {}) {
     gl.bindBuffer(gl.ARRAY_BUFFER, from.buf); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, to.buf); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, to.orderBuf); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, from.colBuf); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, to.colBuf); gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, true, 0, 0);
   }
 
   let frameNo = 0, fieldStamp = -1;

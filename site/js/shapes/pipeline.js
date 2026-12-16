@@ -1,14 +1,14 @@
-// Scene 3: messy data on the left, a neat table on the right, and the flow between them.
-import { STRUCT, TAU, Sketch, compose, spin, fract, smoothstep } from './kit.js';
+// Data: messy sources on the left, cleaned in the pipe, then split three ways into the companies
+// I did data work for: Procurabl (white), Microsoft (largest, its own colours), Principal (blue).
+import { STRUCT, TAU, Sketch, compose, spin, still, fract, smoothstep, loadPoints, loadRGB, points, rgbOf } from './kit.js';
 
-const SRC = [[-1.45, 0.58, 0.10], [-1.55, -0.02, -0.15], [-1.40, -0.60, 0.12]];
-const MERGE = [-0.55, 0, 0], T = [0.50, 0, 0], CLEAN = -0.12, SPEED = 0.35;
-const TABLE = { x0: 0.80, x1: 1.50, y0: -0.63, y1: 0.63, cols: 22, rows: 45, z: [-0.22, 0, 0.22] };
+const SRC = [[-1.75, 0.58, 0.10], [-1.85, -0.02, -0.15], [-1.70, -0.60, 0.12]];
+const MERGE = [-0.85, 0, 0], T = [0.15, 0, 0], CLEAN = -0.42, SPEED = 0.35;
 
 const custom = (share, build) => ({ want: (share * STRUCT) / 100, make: (n, r) => build(n, r) });
 
 // three boiling balls of raw data
-const sources = custom(18, (n, r) => {
+const sources = custom(13, (n, r) => {
   const P = new Float32Array(n * 10);
   for (let i = 0; i < n; i++) {
     // a random orthonormal pair per dot: each orbits its own axis
@@ -36,7 +36,7 @@ const sources = custom(18, (n, r) => {
 });
 
 // untidy streams from each ball to the merge point
-const sourcePipes = custom(22, (n, r) => {
+const sourcePipes = custom(15, (n, r) => {
   const P = new Float32Array(n * 5), lens = SRC.map((s) => Math.hypot(MERGE[0] - s[0], MERGE[1] - s[1]) * 1.15);
   for (let i = 0; i < n; i++) { P[i * 5] = i % 3; P[i * 5 + 1] = r(); P[i * 5 + 2] = r() * TAU; P[i * 5 + 3] = Math.sqrt(r()); P[i * 5 + 4] = r() * TAU; }
   return {
@@ -113,51 +113,63 @@ const rejected = custom(3, (n, r) => {
   };
 });
 
-const cell = (q) => {
-  const per = TABLE.cols * TABLE.rows, sheet = Math.floor(q / per) % 3, c = q % TABLE.cols, row = Math.floor((q % per) / TABLE.cols);
-  return [TABLE.x0 + ((c + 0.5) / TABLE.cols) * (TABLE.x1 - TABLE.x0), TABLE.y1 - ((row + 0.5) / TABLE.rows) * (TABLE.y1 - TABLE.y0), TABLE.z[sheet], row, sheet];
-};
+// where each branch ends, chronological from the top; Microsoft sits in the middle and is the biggest
+const RED = [0.95, 0.31, 0.13], GREEN = [0.50, 0.73, 0.0], BLUE = [0.0, 0.64, 0.94], YELLOW = [1.0, 0.73, 0.0];
+const PROCURABL = [1.0, 0.97, 0.92], GREY = [0.78, 0.78, 0.80], PRINCIPAL = [0.12, 0.48, 1.0];
+const ENDS = [[0.95, 0.66, 0], [0.80, 0, 0], [0.95, -0.66, 0]];
+const BRANCH_COLS = [[PROCURABL], [RED, GREEN, BLUE, YELLOW], [PRINCIPAL]];
+const WORD_H = 0.42;   // height the lettering was written at
 
-// every dot flies from the end of the pipe to its own cell
-const fanout = custom(14, (n, r) => {
-  const P = new Float32Array(n * 4), total = TABLE.cols * TABLE.rows * 3;
-  for (let i = 0; i < n; i++) { const [x, y, z] = cell(Math.floor(r() * total)); P[i * 4] = x; P[i * 4 + 1] = y; P[i * 4 + 2] = z; P[i * 4 + 3] = r(); }
+// dots streaming from the end of the pipe into each company, tinted on the way
+const branches = custom(13, (n, r) => {
+  const P = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { P[i * 4] = i % 4 === 0 || i % 4 === 2 ? 1 : i % 4 === 1 ? 0 : 2; P[i * 4 + 1] = r(); P[i * 4 + 2] = (r() - 0.5) * 0.05; P[i * 4 + 3] = (r() - 0.5) * 0.05; }
   return {
     local: new Float32Array(n * 4),
+    colors: (() => {
+      const c = new Uint8Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        const set = BRANCH_COLS[P[i * 4]], col = set[Math.floor(r() * set.length)];
+        c[i * 4] = col[0] * 200; c[i * 4 + 1] = col[1] * 200; c[i * 4 + 2] = col[2] * 200; c[i * 4 + 3] = 255;
+      }
+      return c;
+    })(),
     tick(t, d, off) {
       for (let i = 0; i < n; i++) {
-        const o = i * 4, ex = P[o], ey = P[o + 1], ez = P[o + 2], len = Math.hypot(ex - T[0], ey) + 0.1;
-        const u = fract(P[o + 3] + (t * SPEED) / len), v = 1 - u, cx = T[0] + 0.22, k = (off + i) * 4;
-        d[k] = v * v * T[0] + 2 * v * u * cx + u * u * ex;
-        d[k + 1] = 2 * v * u * ey * 0.15 + u * u * ey;
-        d[k + 2] = 2 * v * u * ez * 0.4 + u * u * ez;
-        d[k + 3] = -0.1 - 0.75 * smoothstep(0.7, 1, u);
+        const o = i * 4, e = ENDS[P[o]], len = Math.hypot(e[0] - T[0], e[1]) + 0.2;
+        const u = fract(P[o + 1] + (t * SPEED) / len), v = 1 - u, cx = T[0] + 0.35, k = (off + i) * 4;
+        d[k] = v * v * v * T[0] + 3 * v * v * u * cx + 3 * v * u * u * (e[0] - 0.35) + u * u * u * (e[0] - 0.06);
+        d[k + 1] = 3 * v * u * u * e[1] + u * u * u * e[1] + P[o + 2];
+        d[k + 2] = P[o + 3];
+        d[k + 3] = 0;
       }
     },
   };
 });
 
-const table = {
-  want: TABLE.cols * TABLE.rows * 3,
-  fixed: true,
-  make(n) {
-    const info = new Float32Array(n * 2);
-    const local = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { const [x, y, z, row, sheet] = cell(i); local[i * 4] = x; local[i * 4 + 1] = y; local[i * 4 + 2] = z; info[i * 2] = row; info[i * 2 + 1] = sheet; }
-    return {
-      local,
-      tick(t, d, off) {
-        for (let i = 0; i < n; i++) {
-          const row = info[i * 2], sheet = info[i * 2 + 1], k = (off + i) * 4;
-          if (row === 0) { d[k + 3] = 0.6; continue; }
-          const band = fract(t / 4.5 + sheet * 0.33) * TABLE.rows * 1.4 - 4, g = (row - band) / 2.2;
-          d[k + 3] = -0.55 + 0.5 * Math.exp(-g * g) - (sheet === 0 ? 0.25 : sheet === 1 ? 0.12 : 0);
-        }
-      },
-    };
-  },
-};
+// a name or logo in dots, `h` tall, its left edge at `x`; logos with an .rgb file keep their own colours
+function word(name, x, y, h, color) {
+  const pts = points(name), sc = h / WORD_H;
+  let lo = Infinity;
+  for (let i = 0; i < pts.length; i += 3) lo = Math.min(lo, pts[i]);
+  return new Sketch().dots(pts, { at: [x - lo * sc, y, 0], scale: sc, color, rgb: rgbOf(name), want: pts.length / 3 });
+}
+
+function logos() {
+  const s = new Sketch();
+  // Microsoft: four squares and the name, the largest of the three
+  const q = 0.15, g = 0.022, [mx, my] = ENDS[1];
+  [[RED, 0, 1], [GREEN, 1, 1], [BLUE, 0, 0], [YELLOW, 1, 0]].forEach(([col, i, j]) => {
+    s.quad([mx + i * (q + g), my - q - g / 2 + j * (q + g), 0], [q, 0, 0], [0, q, 0], { pitch: 0.011, color: col, jitter: 0 });
+  });
+  const groups = [still(s)];
+  groups.push(still(word('word-microsoft', mx + 2 * q + g + 0.08, my, 0.17, GREY)));
+  groups.push(still(word('logo-procurabl', ENDS[0][0], ENDS[0][1], 0.13, PROCURABL)));
+  groups.push(still(word('logo-principal', ENDS[2][0], ENDS[2][1], 0.22, PRINCIPAL)));
+  return groups;
+}
 
 export function pipeline() {
-  return compose(41, STRUCT, [sources, sourcePipes, messy, lanes, station(MERGE[0]), station(CLEAN), station(0.30), rejected, fanout, table], (x) => x);
+  return compose(41, STRUCT, [sources, sourcePipes, messy, lanes, station(MERGE[0]), station(CLEAN), station(T[0] - 0.2), rejected, branches, ...logos()], (x) => x);
 }
+pipeline.load = () => Promise.all([...['logo-procurabl', 'word-microsoft', 'logo-principal'].map(loadPoints), loadRGB('logo-principal')]);

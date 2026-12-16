@@ -22,19 +22,23 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/story.js">
   <link rel="modulepreload" href="js/engine.js">
   <link rel="modulepreload" href="js/shaders.js">
   <link rel="modulepreload" href="js/mat4.js">
   <link rel="modulepreload" href="js/scenes.js">
   <link rel="modulepreload" href="js/shapes/kit.js">
-  <link rel="modulepreload" href="js/shapes/sphere.js">
-  <link rel="modulepreload" href="js/shapes/gears.js">
-  <link rel="modulepreload" href="js/shapes/bicycle.js">
+  <link rel="modulepreload" href="js/shapes/face.js">
+  <link rel="modulepreload" href="js/shapes/quadruped.js">
   <link rel="modulepreload" href="js/shapes/pipeline.js">
+  <link rel="modulepreload" href="js/shapes/merkle.js">
   <link rel="modulepreload" href="js/shapes/chain.js">
-  <link rel="modulepreload" href="js/shapes/orrery.js">
+  <link rel="modulepreload" href="js/shapes/polkadot.js">
+  <link rel="modulepreload" href="js/shapes/hobbies.js">
   <link rel="modulepreload" href="js/shapes/book.js">
   <link rel="modulepreload" href="js/shapes/road.js">
+  <link rel="preload" href="assets/data/face.bin" as="fetch" crossorigin>
+  <link rel="preload" href="assets/data/face-outline.bin" as="fetch" crossorigin>
   <script>
     (function () {
       var c = document.documentElement.classList, q = location.search;
@@ -43,10 +47,6 @@
       if (/[?&](at|t)=/.test(q)) c.add('instant');
     })();
   </script>
-  <noscript><style>
-    dialog#facts { display: block; position: static; }
-    .facts-open, .facts-close, .facts-chips { display: none !important; }
-  </style></noscript>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -69,17 +69,17 @@
 
   <header class="bar">
     <a class="wordmark" href="#hello">Sid Deshmukh</a>
-    <button class="facts-open pill" type="button" data-facts>Just the facts</button>
+    <a class="facts-open pill" href="cv/">Just the facts</a>
   </header>
 
   <nav class="rail" aria-label="Chapters">
     <a href="#hello"><span>Hello</span></a>
-    <a href="#machines"><span>Machines</span></a>
-    <a href="#paperwala"><span>Paperwala</span></a>
+    <a href="#robotics"><span>Robotics</span></a>
     <a href="#data"><span>Data</span></a>
+    <a href="#barcelona"><span>Barcelona</span></a>
     <a href="#biochain"><span>BioChain</span></a>
-    <a href="#opengov"><span>OpenGov</span></a>
-    <a href="#novels"><span>Novels</span></a>
+    <a href="#pala"><span>Pala Labs</span></a>
+    <a href="#life"><span>Life</span></a>
     <a href="#reveal"><span>One more thing</span></a>
     <a href="#road"><span>The road</span></a>
     <a href="#contact"><span>Say hello</span></a>
@@ -91,16 +91,17 @@
       <div class="caption">
         <p class="kicker">Siddhesh Deshmukh · Software engineer · Pune, India</p>
         <h1 class="hero">Hello there, I’m <em>Sid</em>.</h1>
-        <p class="body">Robots, a newspaper round, data pipelines, a startup exit, four novels. My path looks like a handful of scattered dots. Scroll, and watch them connect.</p>
+        <p class="body">Robots, data pipelines, a startup exit, Polkadot, four novels. My path looks like a handful of scattered dots. Scroll, and watch them connect.</p>
         <p class="cue" aria-hidden="true"><span>Scroll</span><i></i></p>
       </div>
     </section>
 
-    <section class="scene" id="machines" data-side="right">
+    <section class="scene" id="robotics" data-side="right">
       <div class="caption">
-        <p class="kicker"><span class="num">01</span> · 2018 – 2022 · Mechanical engineering</p>
-        <h2>I started with things that <em>move</em>.</h2>
-        <p class="body">I trained as a mechanical engineer. I built Robocon robots that threw rings, shot arrows and climbed stairs, then a suspension filled with a fluid that reads the road ahead and changes its own stiffness.</p>
+        <p class="kicker"><span class="num">01</span> · 2018 – 2022 · Robotics</p>
+        <h2>I started with things that <em>walk</em>.</h2>
+        <p class="body">I studied mechanical engineering with a focus on robotics at VIT Pune. With The Robotics Forum I built robots for Robocon, a four-legged walker among them, and did the whole loop: designing the mechanisms, testing them and fitting them together against a deadline and a budget.</p>
+        <p class="small">Final-year project: a magnetorheological suspension that reads the road ahead and changes its own stiffness.</p>
         <p class="links">
           <a class="pill" href="https://www.youtube.com/watch?v=z-o9jvKev5A" target="_blank" rel="noopener">Watch the robots ↗</a>
           <a class="pill" href="https://vimeo.com/995410009" target="_blank" rel="noopener">Suspension demo ↗</a>
@@ -109,67 +110,81 @@
       </div>
     </section>
 
-    <section class="scene" id="paperwala" data-side="left">
+    <section class="scene" id="data" data-side="left">
       <div class="caption">
-        <p class="kicker"><span class="num">02</span> · 2021 · Microsoft</p>
-        <h2>Then I wrote software for the <em>paperwala</em>.</h2>
-        <p class="body">He is the person who cycles your newspaper to your door every morning. As an intern at Microsoft I built Paperwala, an app to subscribe to and manage newspaper deliveries, with payments and a live map of where your paper is. It earned a place in the FRT Hall of Fame.</p>
-        <p class="small">186 badges and 44 trophies across 133 hours of Azure training</p>
+        <p class="kicker"><span class="num">02</span> · 2021 – 2023 · Data</p>
+        <h2>Mess in, <em>order</em> out.</h2>
+        <p class="body">Next I built the tools and pipelines that take raw data from scattered places, clean it and deliver it where decisions get made.</p>
+        <dl class="roles">
+          <div><dt>Procurabl <span>Product Engineer · 2021</span></dt><dd>Built automated tools for the product teams at a supply-chain startup.</dd></div>
+          <div><dt>Microsoft <span>Software Engineer, Azure · 2021</span></dt><dd>On the Azure Databricks team. My internship project, Paperwala, made the FRT Hall of Fame.</dd></div>
+          <div><dt>Principal Financial Group <span>Data Engineer · 2022 – 2023</span></dt><dd>Technical owner of two data products, and grew their end-to-end data capacity by 50%.</dd></div>
+        </dl>
         <p class="links">
           <a class="pill" href="https://github.com/ss-deshmukh/Paperwala-Newspaper-Delivery-App" target="_blank" rel="noopener">Paperwala on GitHub ↗</a>
+          <a class="pill" href="cv/#experience">Full experience</a>
         </p>
       </div>
     </section>
 
-    <section class="scene" id="data" data-side="right">
+    <section class="scene" id="barcelona" data-side="right">
       <div class="caption">
-        <p class="kicker"><span class="num">03</span> · 2022 – 2023 · Principal Financial Group</p>
-        <h2>Mess in, <em>order</em> out.</h2>
-        <p class="body">As a data engineer I built the pipelines that pull raw data from scattered sources, clean it and deliver it on schedule, so decisions get made on facts instead of hunches.</p>
-        <p class="small">Python · SQL · Informatica · AWS</p>
+        <p class="kicker"><span class="num">03</span> · 2022 – 2023 · University of Barcelona</p>
+        <h2>Then I got curious about <em>trust</em>.</h2>
+        <p class="body">I did a master’s in blockchain technology at the University of Barcelona with the Zigurat Institute of Technology: cryptography, blockchain architecture, token economics and decentralised finance. For my thesis I helped build a carbon credit exchange on Cardano.</p>
+        <dl class="stats">
+          <div><dt>Grade</dt><dd>9.51/10</dd></div>
+        </dl>
         <p class="links">
-          <button class="pill" type="button" data-facts="f-experience">Full experience</button>
+          <a class="pill" href="https://vimeo.com/995458619" target="_blank" rel="noopener">Thesis demo ↗</a>
+          <a class="pill" href="https://www.academia.edu/111230551/Net_Zero_Carbon_Campaign_Smart_Contract_For_Information_Communication_Technology_Sectors_to_Achieve_Net_Zero_Targets_Through_Science_Based_Target_Initiatives_Approached" target="_blank" rel="noopener">White paper ↗</a>
         </p>
       </div>
     </section>
 
     <section class="scene" id="biochain" data-side="left">
       <div class="caption">
-        <p class="kicker"><span class="num">04</span> · 2023 – 2025 · BioChain <span class="tag">Acquired</span></p>
-        <h2>Then I got curious about <em>trust</em>.</h2>
-        <p class="body">After a master’s in blockchain I co-founded BioChain, where patients manage their own medical records and choose who to share them with. In 2024 the technology was acquired.</p>
+        <p class="kicker"><span class="num">04</span> · 2023 – 2024 · BioChain <span class="tag">Acquired</span></p>
+        <h2>So I put trust to <em>work</em>.</h2>
+        <p class="body">I co-founded BioChain and led its engineering: one of the first apps on India’s public health infrastructure (ABDM), letting patients own their medical records and share them with doctors, hospitals and insurers by consent. We started on Ethereum, moved to Hyperledger Fabric, interviewed 50+ doctors in 7 cities and won launch approval from ABDM.</p>
+        <dl class="stats">
+          <div><dt>Grants</dt><dd>$14K</dd></div>
+          <div><dt>Doctors interviewed</dt><dd>50+</dd></div>
+        </dl>
+        <p class="small">Grants from Startup India, PolicyBazaar and Notion, a data partnership with PolicyBazaar, and a technology acquisition in December 2024.</p>
         <p class="links">
           <a class="pill" href="https://vimeo.com/1023159273" target="_blank" rel="noopener">Watch the demo ↗</a>
           <a class="pill" href="https://www.biochain.co.in/" target="_blank" rel="noopener">biochain.co.in ↗</a>
-          <button class="pill" type="button" data-facts="f-projects">All projects</button>
+          <a class="pill" href="cv/#projects">All projects</a>
         </p>
       </div>
     </section>
 
-    <section class="scene" id="opengov" data-side="right">
+    <section class="scene" id="pala" data-side="right">
       <div class="caption">
-        <p class="kicker"><span class="num">05</span> · 2024 – now · Pala Labs</p>
-        <h2>Now I map how a network <em>governs</em> itself.</h2>
-        <p class="body">I lead engineering at Pala Labs, building OpenShore, a data analytics platform for Polkadot’s open governance. I also built a 3D view that draws governance as a solar system, so you can see the relationships instead of reading about them.</p>
+        <p class="kicker"><span class="num">05</span> · 2025 – now · Pala Labs</p>
+        <h2>Now I build for a network that <em>governs</em> itself.</h2>
+        <p class="body">At Pala Labs I build tools for the Polkadot ecosystem: OpenShore for governance, Team Wallet for payments that need more than one approver, and the Polkadot Daily Digest. I was also part of JAM: A Decentralised Supercomputer, the World Tour.</p>
         <p class="links">
-          <a class="pill" href="https://open-vis-universe.vercel.app/" target="_blank" rel="noopener">Explore the 3D universe ↗</a>
-          <a class="pill" href="https://github.com/BioChain-Network" target="_blank" rel="noopener">GitHub ↗</a>
+          <a class="pill primary" href="pala-labs/">Explore Pala Labs →</a>
+          <a class="pill" href="https://openshore.io/" target="_blank" rel="noopener">OpenShore ↗</a>
+          <a class="pill" href="https://team-wallet.openshore.io/" target="_blank" rel="noopener">Team Wallet ↗</a>
         </p>
       </div>
     </section>
 
-    <section class="scene" id="novels" data-side="left">
+    <section class="scene" id="life" data-side="left">
       <div class="caption">
-        <p class="kicker"><span class="num">06</span> · In between · Webnovel</p>
-        <h2>And in between all that, I <em>write</em>.</h2>
-        <p class="body">Ever imagined a story you would love to read but couldn’t, because it hasn’t been written yet? Me too. So I wrote them myself.</p>
+        <p class="kicker"><span class="num">06</span> · In between · Writing and sports</p>
+        <h2>And in between, I write and I love <em>sports</em>.</h2>
+        <p class="body">Ever imagined a story you would love to read but couldn’t, because it hasn’t been written yet? Me too. So I wrote them myself. The rest of the time I’m on a football pitch or in the gym. The best way to meet me? Call me to play any sport and I’ll be there.</p>
         <dl class="stats">
           <div><dt>Novels</dt><dd>4</dd></div>
           <div><dt>Chapters</dt><dd>92</dd></div>
           <div><dt>Readers</dt><dd>100,000</dd></div>
           <div><dt>Views</dt><dd>1M</dd></div>
         </dl>
-        <p class="small">Sci-fi and Eastern fantasy</p>
+        <p class="small">Sci-fi and Eastern fantasy, on Webnovel</p>
       </div>
     </section>
 
@@ -189,7 +204,7 @@
         <dl class="stats">
           <div><dt>People served</dt><dd>13,000+</dd></div>
           <div><dt>Raised</dt><dd>₹5,00,000</dd></div>
-          <div><dt>Volunteers</dt><dd>10+</dd></div>
+          <div><dt>Volunteers</dt><dd>40+</dd></div>
         </dl>
         <p class="links">
           <a class="pill" href="https://www.palkhiyatra.org/" target="_blank" rel="noopener">Visit palkhiyatra.org ↗</a>
@@ -202,13 +217,12 @@
         <h2>Thanks for <em>walking</em> this far.</h2>
         <p class="body">If you are building something, or just want to say hello, I would love to hear from you.</p>
         <p class="links">
-          <a class="pill primary" href="mailto:s.s.deshmukh00@gmail.com">Email me</a>
-          <a class="pill" href="https://topmate.io/ss_deshmukh" target="_blank" rel="noopener">Book a call ↗</a>
+          <a class="pill primary" href="https://topmate.io/ss_deshmukh" target="_blank" rel="noopener">Book a call ↗</a>
           <a class="pill" href="https://www.linkedin.com/in/ss-deshmukh/" target="_blank" rel="noopener">LinkedIn ↗</a>
           <a class="pill" href="https://github.com/ss-deshmukh" target="_blank" rel="noopener">GitHub ↗</a>
           <a class="pill" href="https://t.me/ss_deshmukh" target="_blank" rel="noopener">Telegram ↗</a>
         </p>
-        <p class="small foot">13,000 dots, drawn live in your browser. No libraries, no images.<br>© 2026 Siddhesh Deshmukh</p>
+        <p class="small foot">13,000 dots, drawn live in your browser. No libraries.<br>© 2026 Siddhesh Deshmukh</p>
       </div>
     </section>
   </main>
@@ -217,200 +231,6 @@
     <span class="hud-dot"></span><span id="hud-count">13,000</span> <span id="hud-noun">dots</span>
   </p>
 
-  <dialog id="facts" aria-labelledby="facts-title">
-    <div class="facts-head">
-      <div class="facts-titles">
-        <h2 id="facts-title">Just the facts</h2>
-        <p>Everything on this site, without the dots.</p>
-      </div>
-      <button class="facts-close" type="button" aria-label="Close">×</button>
-      <nav class="facts-chips" aria-label="Sections">
-        <a href="#f-about">About</a><a href="#f-experience">Experience</a><a href="#f-projects">Projects</a><a href="#f-education">Education</a><a href="#f-stack">Stack</a><a href="#f-palkhi">Palkhi Yatra</a><a href="#f-writing">Writing</a><a href="#f-services">Services</a><a href="#f-contact">Contact</a>
-      </nav>
-    </div>
-
-    <div class="facts-body">
-      <section id="f-about">
-        <h3>About</h3>
-        <p class="lead">Siddhesh Deshmukh. Software engineer specialised in data engineering and distributed networks. I build products that make complex systems more human.</p>
-        <p>Previously I worked in data at Microsoft and Principal Financial Group, then co-founded BioChain, built on Hyperledger and acquired in 2024. I’m currently building OpenShore, a data analytics platform for Polkadot Open Governance, at Pala Labs.</p>
-        <dl class="stats">
-          <div><dt>Startup exit</dt><dd>1</dd></div>
-          <div><dt>Pilgrims fed</dt><dd>13,000+</dd></div>
-          <div><dt>Novel views</dt><dd>1M</dd></div>
-        </dl>
-        <h4>Key expertise</h4>
-        <ul>
-          <li><b>Engineering.</b> Backend and data engineer, creating server architecture and data pipelines. I’ve also built and led several full-stack web development projects.</li>
-          <li><b>Product management.</b> Led cross-functional teams, conducted technical interviews, and collaborated with industry leaders to drive project success.</li>
-          <li><b>Blockchain focus.</b> Developed decentralised applications and smart contracts, contributing to the blockchain ecosystem through projects and research.</li>
-        </ul>
-      </section>
-
-      <section id="f-experience">
-        <h3>Experience</h3>
-        <article class="entry">
-          <h4>Lead Software Engineer</h4><p class="org">Pala Labs</p><p class="when">Jan 2024 – Present · Pune, India</p>
-          <ul><li>Building a blockchain explorer for OpenGov on Polkadot.</li><li>Working on product strategy and development.</li><li>Worked in operations for organising the JAM Tour 2025.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>Co-founder &amp; Director</h4><p class="org">Palkhi Yatra (non-profit)</p><p class="when">Jul 2018 – Present · Pune, India</p>
-          <ul><li>The team has served food to more than 13,000 pilgrims since its inception.</li><li>Plan and run the annual Palkhi Yatra event every year since 2018.</li><li>Led a team of 10+ volunteers and raised $6,000 in donations.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>Co-founder &amp; Lead Engineer</h4><p class="org">BioChain</p><p class="when">Sep 2023 – Jan 2025 · Pune, India</p>
-          <ul><li>A decentralised application that lets patients manage and share electronic medical records, coupled with an ERP web app for doctors to manage patient data and their practice.</li><li>Successful exit: technology acquired by Web3 startup Patientstory through DappRadar.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>Data Engineer</h4><p class="org">Principal Financial Group</p><p class="when">Jul 2022 – Sep 2023 · Pune, India</p>
-          <ul><li>Developed Python scripts for streamlined ETL processes, integrating data from external sources via APIs.</li><li>Designed and optimised data pipelines using Informatica and AWS, with automated job flows for timely execution.</li><li>Deployed and maintained pipelines for data cleaning and extraction, supporting business decisions and analytics.</li><li>Improved ETL performance, cutting execution time and resolving data quality issues through data modelling.</li><li>Ran impact and in-depth data analysis for reporting, advising on product design and epic creation.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>Intern</h4><p class="org">Principal Financial Group</p><p class="when">Jan 2022 – Jun 2022 · Pune, India</p>
-          <ul><li>Hands-on experience in AWS, Python, SQL, React, JavaScript, HTML and CSS; converted to a full-time offer.</li><li>Learned Informatica, Power BI and Selenium.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>SDE Intern</h4><p class="org">Microsoft</p><p class="when">Jul 2021 – Jan 2022 · Bengaluru, India</p>
-          <ul><li>Learned cloud computing concepts and received first-hand Azure training.</li><li>Earned 186 badges and 44 digital trophies across 133 hours of learning modules.</li><li>Featured in the FRT Hall of Fame for Paperwala, a subscription-based newspaper delivery app.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>Product Engineer, Intern</h4><p class="org">Procurabl</p><p class="when">Sep 2021 – Dec 2021 · Pune, India</p>
-          <ul><li>Created and optimised the operations workflow, managing on-site visits and vendor relationships.</li><li>Built CRM and project management tools, an order tracking system and an internal order management platform.</li><li>Led the creation of the company website, managing the analytics and graphics teams.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>Event Co-ordinator</h4><p class="org">United Nations ICT Office</p><p class="when">Jun 2021 – Aug 2021 · Pune, India</p>
-          <ul><li>Organised and co-ordinated UNYCC’21, the UN Young Change Makers Conclave on 21st-century workplace skills, held virtually.</li><li>Supported speakers and managed virtual session logistics.</li></ul>
-        </article>
-        <article class="entry">
-          <h4>Robotics Engineer</h4><p class="org">The Robotics Forum, VIT Pune</p><p class="when">Sep 2019 – Feb 2020 · Pune, India</p>
-          <ul><li>Built and tested robot mechanisms and designed how they integrate, for the Robocon competition.</li><li>Delivered within deadline and budget constraints while managing team members.</li></ul>
-        </article>
-      </section>
-
-      <section id="f-projects">
-        <h3>Projects</h3>
-        <article class="entry">
-          <h4>3D OpenGov Visualisation</h4><p class="when">Jan – Mar 2025</p>
-          <p>A 3D visualisation platform for exploring blockchain governance data, starting with Polkadot’s OpenGov. Governance relationships are shown through cosmic metaphors, from planetary systems to solar arrangements.</p>
-          <p class="tech">Three.js · WebGL · JavaScript · Neo4j · Pandas</p>
-          <p class="links"><a class="pill" href="https://open-vis-universe.vercel.app/" target="_blank" rel="noopener">Live demo ↗</a><a class="pill" href="https://github.com/BioChain-Network" target="_blank" rel="noopener">GitHub ↗</a></p>
-        </article>
-        <article class="entry">
-          <h4>BioChain Healthcare Platform <span class="tag">Acquired</span></h4><p class="when">Jul 2023 – Oct 2024</p>
-          <p>BioChain’s hospital information platform for doctors.</p>
-          <ul><li>Verified patient records through Health ID integration, with blockchain-backed integrity and privacy.</li><li>Appointment scheduling with real-time availability and automated confirmation.</li><li>Consent-based sharing of complete patient histories.</li><li>Built-in adherence to HIPAA and GDPR.</li><li>Hybrid storage combining blockchain security with the efficiency of traditional databases.</li></ul>
-          <p class="tech">Node.js · Python · MongoDB · AWS EC2 · React</p>
-          <p class="links"><a class="pill" href="https://vimeo.com/1023159273" target="_blank" rel="noopener">Watch demo ↗</a><a class="pill" href="https://www.biochain.co.in/" target="_blank" rel="noopener">Website ↗</a><a class="pill" href="https://github.com/BioChain-Network" target="_blank" rel="noopener">GitHub ↗</a></p>
-        </article>
-        <article class="entry">
-          <h4>Wycheck: Web3 Identity &amp; Risk Analysis <span class="tag">Proof of concept</span></h4><p class="when">Mar – May 2024</p>
-          <p>Started as a proof of concept for the Bitcoin Talents Program and gained enough traction to become a product. Wycheck gives real-time trust assessments for crypto wallets, flagging high-risk transactions for individual users and compliance teams.</p>
-          <p class="tech">Node.js · Python · PostgreSQL · MongoDB · AWS EC2 · Heroku · React</p>
-          <p class="links"><a class="pill" href="https://vimeo.com/1000015745" target="_blank" rel="noopener">Watch demo ↗</a><a class="pill" href="https://wycheck.my.canva.site/" target="_blank" rel="noopener">Website ↗</a><a class="pill" href="https://github.com/ss-deshmukh/bitcoin-transaction-analyser" target="_blank" rel="noopener">GitHub ↗</a></p>
-        </article>
-        <article class="entry">
-          <h4>AI Essay Evaluator</h4><p class="when">Mar – Apr 2024</p>
-          <p>A web platform offering an affordable alternative to the official GRE essay evaluation service. Students submit essays and get instant feedback on structure, coherence, grammar and argument strength.</p>
-          <p class="links"><a class="pill" href="https://vimeo.com/995420426" target="_blank" rel="noopener">Watch demo ↗</a><a class="pill" href="https://github.com/ss-deshmukh/AI_Essay_Evaluator" target="_blank" rel="noopener">GitHub ↗</a></p>
-        </article>
-        <article class="entry">
-          <h4>Decentralised Carbon Credit Exchange <span class="tag">MS thesis</span></h4><p class="when">Jan – Mar 2023</p>
-          <p>Built with a global team as my master’s thesis. A Cardano application written in Plutus that applies the Science Based Targets (SBTi) methodology to help ICT companies halve emissions by 2030 and reach net zero by 2050.</p>
-          <p class="tech">Plutus (Cardano) · React</p>
-          <p class="links"><a class="pill" href="https://vimeo.com/995458619" target="_blank" rel="noopener">Watch demo ↗</a><a class="pill" href="https://www.academia.edu/111230551/Net_Zero_Carbon_Campaign_Smart_Contract_For_Information_Communication_Technology_Sectors_to_Achieve_Net_Zero_Targets_Through_Science_Based_Target_Initiatives_Approached" target="_blank" rel="noopener">White paper ↗</a><a class="pill" href="https://github.com/ss-deshmukh/Blockchain_Carbon_Credit_Project" target="_blank" rel="noopener">GitHub ↗</a></p>
-        </article>
-        <article class="entry">
-          <h4>Paperwala: Newspaper Delivery PWA <span class="tag">Microsoft FRT Hall of Fame</span></h4><p class="when">Nov – Dec 2021</p>
-          <p>A progressive web app for subscribing to and managing newspaper deliveries in India, built for the Microsoft FRT internship. Includes subscriptions and payments, profile and address management, and live delivery tracking on a map with ETA.</p>
-          <p class="tech">React · Next.js · Tailwind CSS · React Leaflet · OpenStreetMap</p>
-          <p class="links"><a class="pill" href="https://github.com/ss-deshmukh/Paperwala-Newspaper-Delivery-App" target="_blank" rel="noopener">GitHub ↗</a></p>
-        </article>
-        <article class="entry">
-          <h4>Magnetorheological Suspension System <span class="tag">B.Tech final project</span></h4><p class="when">Jan – Jun 2021</p>
-          <p>A fluid equivalent of a spring suspension that senses the road ahead and changes its viscosity for the best damping, like a spring that can change its stiffness. Aimed at electric vehicles that already carry the compute and batteries to run it.</p>
-          <p class="tech">Python · Matlab · Ansys · C++</p>
-          <p class="links"><a class="pill" href="https://vimeo.com/995410009" target="_blank" rel="noopener">Watch demo ↗</a><a class="pill" href="https://www.academia.edu/112654969/Road_Surface_Modelling_for_Design_and_Analysis_of_Semi_Active_Suspension_System_Using_Magnetorheological_Fluid" target="_blank" rel="noopener">White paper ↗</a></p>
-        </article>
-        <article class="entry">
-          <h4>Robocon Robots (TRF, VIT)</h4><p class="when">Sep 2019 – Feb 2020</p>
-          <p>Robots built for the Robocon competition with The Robotics Forum, each designed for a task: throwing rings, shooting arrows at a target, climbing stairs.</p>
-          <p class="tech">Python · C#</p>
-          <p class="links"><a class="pill" href="https://www.youtube.com/watch?v=z-o9jvKev5A" target="_blank" rel="noopener">Watch video ↗</a></p>
-        </article>
-      </section>
-
-      <section id="f-education">
-        <h3>Education</h3>
-        <article class="entry">
-          <h4>MS, Blockchain Technology</h4><p class="org">Universitat de Barcelona · Zigurat Institute of Technology</p><p class="when">May 2022 – May 2023 · CGPA 9.5 (GPA 4.0)</p>
-          <p>Blockchain Architecture, Token &amp; Supply Economics, Decentralised Finance. Thesis project: Carbon Credit Exchange.</p>
-        </article>
-        <article class="entry">
-          <h4>B.Tech, Mechanical Engineering</h4><p class="org">Pune University (SPPU) · Vishwakarma Institute of Technology</p><p class="when">Aug 2018 – Jul 2022 · CGPA 7.9 (GPA 3.4)</p>
-          <p>Programming (Robotics), Engineering Design &amp; Innovation, Behavioural Science, Project Management.</p>
-        </article>
-      </section>
-
-      <section id="f-stack">
-        <h3>Stack</h3>
-        <dl class="stack">
-          <div><dt>Languages &amp; frameworks</dt><dd>Python, Rust, TypeScript, JavaScript, React, Node.js, SQL</dd></div>
-          <div><dt>Data &amp; automation</dt><dd>Pandas, PySpark, dbt, Kafka, RabbitMQ, Informatica, UiPath, Power Automate</dd></div>
-          <div><dt>Blockchain &amp; Web3</dt><dd>Polkadot, Ethereum, Cardano, Web3.js</dd></div>
-          <div><dt>Cloud &amp; infra</dt><dd>AWS, Azure, Heroku, Docker, PostgreSQL, MongoDB, GitHub</dd></div>
-          <div><dt>Tools</dt><dd>Power BI, Postman, Figma, Canva, Jira, Notion</dd></div>
-        </dl>
-      </section>
-
-      <section id="f-palkhi">
-        <h3>Palkhi Yatra</h3>
-        <p class="when">Non-profit, since 2018</p>
-        <dl class="stats">
-          <div><dt>People served</dt><dd>13,000</dd></div>
-          <div><dt>Raised (about $6,000)</dt><dd>₹5,00,000</dd></div>
-          <div><dt>Volunteers</dt><dd>10+</dd></div>
-        </dl>
-        <p>I started Palkhi Yatra to continue my father’s standalone effort to provide food to the pilgrims of the Pandharpur Waari. From the very beginning, our goal has been to offer food during the most challenging stretches of their journey.</p>
-        <p>The Waari is not just a pilgrimage for me; it is a festival I have watched and cherished since childhood. Seeing the lack of organisation, the food waste, and the illness spread by food poisoning among pilgrims left me feeling helpless in my younger years.</p>
-        <p>In 2018 I resolved to tackle these problems head-on, bringing together people who shared the same goal to properly manage the food supply and ensure a healthy journey for the pilgrims.</p>
-        <p class="links"><a class="pill" href="https://www.palkhiyatra.org/" target="_blank" rel="noopener">Visit palkhiyatra.org ↗</a></p>
-      </section>
-
-      <section id="f-writing">
-        <h3>Writing</h3>
-        <p>Ever imagined a story you would love to read but couldn’t, because it hasn’t been written yet? Me too. So I wrote them myself.</p>
-        <dl class="stats">
-          <div><dt>Novels</dt><dd>4</dd></div>
-          <div><dt>Chapters</dt><dd>92</dd></div>
-          <div><dt>Readers</dt><dd>100,000</dd></div>
-          <div><dt>Views</dt><dd>1M</dd></div>
-        </dl>
-        <p class="when">Sci-fi and Eastern fantasy · Published on Webnovel</p>
-      </section>
-
-      <section id="f-services">
-        <h3>Services</h3>
-        <p>Book through Topmate.</p>
-        <ul class="services">
-          <li><a href="https://topmate.io/ss_deshmukh/1191949" target="_blank" rel="noopener"><b>Quick call ↗</b><span>A short conversation to get unstuck or get a second opinion.</span></a></li>
-          <li><a href="https://topmate.io/ss_deshmukh/1192559" target="_blank" rel="noopener"><b>Project consultation ↗</b><span>Web3 and blockchain projects, from architecture to product.</span></a></li>
-          <li><a href="https://topmate.io/ss_deshmukh/1193920" target="_blank" rel="noopener"><b>Non-profit consultation ↗</b><span>Planning, fundraising and operations for non-profits.</span></a></li>
-        </ul>
-        <p class="links"><a class="pill primary" href="https://topmate.io/ss_deshmukh" target="_blank" rel="noopener">Schedule a call ↗</a></p>
-      </section>
-
-      <section id="f-contact">
-        <h3>Contact</h3>
-        <dl class="contact">
-          <div><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/ss-deshmukh/" target="_blank" rel="noopener">in/ss-deshmukh ↗</a></dd></div>
-          <div><dt>GitHub</dt><dd><a href="https://github.com/ss-deshmukh" target="_blank" rel="noopener">ss-deshmukh ↗</a></dd></div>
-          <div><dt>Book a call</dt><dd><a href="https://topmate.io/ss_deshmukh" target="_blank" rel="noopener">topmate.io/ss_deshmukh ↗</a></dd></div>
-          <div><dt>Telegram</dt><dd><a href="https://t.me/ss_deshmukh" target="_blank" rel="noopener">@ss_deshmukh ↗</a></dd></div>
-          <div><dt>Email</dt><dd><a href="mailto:s.s.deshmukh00@gmail.com">s.s.deshmukh00@gmail.com</a></dd></div>
-        </dl>
-      </section>
-    </div>
-  </dialog>
 
   <script type="module" src="js/main.js"></script>
 </body>
