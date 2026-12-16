@@ -23,6 +23,9 @@ const COUNT_MS = 2400;   // how long the finale count takes to reach N
 // WebGL failed or was lost: reload and try again. After two failed reloads in a row,
 // send the visitor to the plain CV page rather than show a half-working story.
 const RETRY = 'dots-retry';
+// the browser would restore the scroll before the layout is final, so the story restores its own place
+const PLACE = `dots-place:${location.pathname}`;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function fallback() {
   const tries = +(sessionStorage.getItem(RETRY) || 0);
   if (tries < 2) { sessionStorage.setItem(RETRY, String(tries + 1)); location.reload(); return; }
@@ -76,9 +79,13 @@ async function boot() {
     scrollTo({ top: yAt(p) - innerHeight / 2, behavior: 'instant' });
   } else {
     const k = location.hash ? sections.findIndex((s) => '#' + s.id === location.hash) : -1;
+    const nav = performance.getEntriesByType('navigation')[0]?.type;
+    const saved = +(sessionStorage.getItem(PLACE) || 0);
     if (k > 0) scrollTo({ top: centers[k] - innerHeight / 2, behavior: 'instant' });
+    else if (saved > 0 && (nav === 'reload' || nav === 'back_forward')) scrollTo({ top: yAt(Math.min(saved, LAST)) - innerHeight / 2, behavior: 'instant' });
     p = targetP();
   }
+  addEventListener('pagehide', () => sessionStorage.setItem(PLACE, String(targetP())));
 
   // opening: skip it when arriving part way down, when debugging, or with reduced motion
   const skipIntro = p > 0.2 || (AT !== null && num('intro') === null) || reduced;

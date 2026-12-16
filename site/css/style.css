@@ -111,8 +111,9 @@ html:not(.gl) .caption .links { margin-top: 1.4rem; }
 html:not(.gl) .big { font-size: clamp(4rem, 14vw, 8rem); }
 html:not(.gl) .bar { position: absolute; }
 
-/* hold the article back until the engine is up; if it fails the page reloads (see story.js), so the plain layout never flashes */
-html.js:not(.gl):not(.nogl) main { visibility: hidden; }
+/* hold everything back until the engine is up; if it fails the page reloads (see story.js), so the plain layout never flashes */
+html.js:not(.gl):not(.nogl) body { background: var(--bg); }
+html.js:not(.gl):not(.nogl) body > * { visibility: hidden; }
 
 /* ---------- the cinematic page ---------- */
 
