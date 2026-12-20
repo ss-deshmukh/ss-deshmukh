@@ -1,4 +1,4 @@
-// The scroll story, shared by every page: boot, scroll, captions, rail, corner label and debug parameters.
+// The story, shared by every page: boot, scroll (or swipe on touch screens), captions, rail, corner label and debug parameters.
 // A page calls start() with its own scene table and shapes.
 
 import { N } from './shapes/kit.js';
@@ -9,6 +9,7 @@ const num = (k) => (q.has(k) && q.get(k) !== '' && Number.isFinite(+q.get(k)) ? 
 const AT = num('at'), FIXED_T = num('t');
 const reduced = q.get('reduce') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (reduced) root.classList.add('reduce');
+const swipe = matchMedia('(pointer: coarse)').matches;   // touch screens move one chapter per swipe instead of scrolling
 const fmt = (n) => n.toLocaleString('en-US');
 let SCENES, SHAPES, LAST;
 
@@ -18,6 +19,8 @@ export function start({ scenes, shapes }) {
   if (!root.classList.contains('nogl')) boot().catch((err) => { console.error(err); fallback(); });
 }
 
+const PACE = 4.2;        // how quickly a swipe settles on the next chapter; higher is faster
+const SWIPE_PX = 40;     // shortest drag that counts as a swipe
 const COUNT_MS = 2400;   // how long the finale count takes to reach N
 
 // WebGL failed or was lost: reload and try again. After two failed reloads in a row,
@@ -43,6 +46,10 @@ async function boot() {
 
   // switch layouts with transitions off, or every caption fades out on top of the others
   root.classList.add('gl', 'boot');
+  if (swipe) {
+    root.classList.add('swipe');
+    document.querySelectorAll('[data-swipe]').forEach((el) => { el.textContent = el.dataset.swipe; });
+  }
   void document.body.offsetHeight;
   root.classList.remove('boot');
   const sections = [...document.querySelectorAll('.scene')];
@@ -70,22 +77,29 @@ async function boot() {
     const k = Math.min(Math.floor(p), LAST - 1), f = p - k;
     return centers[k] + (centers[k + 1] - centers[k]) * f;
   };
-  const targetP = () => Math.min(Math.max(progressAt(scrollY + innerHeight / 2), 0), LAST);
+  let p = 0, speed = 0, goal = 0;   // speed and goal are only used when swiping
+  const targetP = () => swipe ? goal : Math.min(Math.max(progressAt(scrollY + innerHeight / 2), 0), LAST);
   const goTo = (k, smooth = true) => {
     k = Math.min(Math.max(k, 0), LAST);
+    if (swipe) {
+      goal = k;
+      if (!smooth || reduced) { p = k; speed = 0; }
+      return;
+    }
     scrollTo({ top: centers[k] - innerHeight / 2, behavior: smooth && !reduced ? 'smooth' : 'instant' });
   };
 
-  let p;
   if (AT !== null) {
-    p = Math.min(Math.max(AT, 0), LAST);
+    p = goal = Math.min(Math.max(AT, 0), LAST);
     scrollTo({ top: yAt(p) - innerHeight / 2, behavior: 'instant' });
   } else {
     const k = location.hash ? sections.findIndex((s) => '#' + s.id === location.hash) : -1;
     const nav = performance.getEntriesByType('navigation')[0]?.type;
     const saved = +(sessionStorage.getItem(PLACE) || 0);
-    if (k > 0) scrollTo({ top: centers[k] - innerHeight / 2, behavior: 'instant' });
-    else if (saved > 0 && (nav === 'reload' || nav === 'back_forward')) scrollTo({ top: yAt(Math.min(saved, LAST)) - innerHeight / 2, behavior: 'instant' });
+    const back = saved > 0 && (nav === 'reload' || nav === 'back_forward');
+    if (swipe) goTo(k > 0 ? k : back ? Math.round(saved) : 0, false);
+    else if (k > 0) scrollTo({ top: centers[k] - innerHeight / 2, behavior: 'instant' });
+    else if (back) scrollTo({ top: yAt(Math.min(saved, LAST)) - innerHeight / 2, behavior: 'instant' });
     p = targetP();
   }
   addEventListener('pagehide', () => sessionStorage.setItem(PLACE, String(targetP())));
@@ -132,6 +146,27 @@ async function boot() {
     if (s && !s.classList.contains('is-active')) goTo(sections.indexOf(s), false);
   });
 
+  if (swipe) {
+    // one finger, left or up for the next chapter; panning a zoomed page is left alone
+    let touch = null;
+    addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      touch = e.touches.length === 1 && (window.visualViewport?.scale ?? 1) < 1.05 ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null;
+    }, { passive: true });
+    addEventListener('touchcancel', () => { touch = null; });
+    addEventListener('touchend', (e) => {
+      if (!touch) return;
+      const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+      const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      if (Math.abs(d) >= SWIPE_PX && e.timeStamp - touch.at < 800) goTo(goal + (d < 0 ? 1 : -1));
+      touch = null;
+    });
+    addEventListener('hashchange', () => {
+      const k = sections.findIndex((s) => '#' + s.id === location.hash);
+      if (k >= 0) goTo(k);
+    });
+  }
+
   let lastW = innerWidth;
   addEventListener('resize', () => {
     engine.resize(innerWidth !== lastW);
@@ -152,7 +187,12 @@ async function boot() {
     if (FIXED_T === null && !reduced) time += dt;
 
     const target = targetP();
-    p = reduced || (first && AT !== null) ? target : p + (target - p) * (1 - Math.exp(-dt * 7));
+    if (swipe && !reduced) {
+      // a critically damped spring, so a second swipe mid-move carries on smoothly
+      const gap = p - target, push = (speed + PACE * gap) * dt, decay = Math.exp(-PACE * dt);
+      speed = (speed - PACE * push) * decay;
+      p = target + (gap + push) * decay;
+    } else p = reduced || (first && AT !== null) ? target : p + (target - p) * (1 - Math.exp(-dt * 7));
     if (Math.abs(target - p) < 1e-4) p = target;
     if (!skipIntro && INTRO === null) intro = Math.min(intro + dt / 2.4, 1);
 
