@@ -4,4 +4,6 @@
 
 **[ss-deshmukh.com](https://ss-deshmukh.com)**
 
+<a href="https://git-wrapped.com/profiles/ss-deshmukh"><img src="https://git-wrapped.com/api/github/wrapped-card?username=ss-deshmukh&amp;theme=0" width="860" alt="My GitHub Wrapped 2026" /></a>
+
 </div>
