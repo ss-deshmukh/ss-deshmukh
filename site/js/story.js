@@ -147,7 +147,7 @@ async function boot() {
   });
 
   if (swipe) {
-    // one finger, left or up for the next chapter; panning a zoomed page is left alone
+    // one finger, sideways only: left for the next chapter, right for the previous; panning a zoomed page is left alone
     let touch = null;
     addEventListener('touchstart', (e) => {
       const t = e.touches[0];
@@ -157,8 +157,7 @@ async function boot() {
     addEventListener('touchend', (e) => {
       if (!touch) return;
       const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-      const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-      if (Math.abs(d) >= SWIPE_PX && e.timeStamp - touch.at < 800) goTo(goal + (d < 0 ? 1 : -1));
+      if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) && e.timeStamp - touch.at < 800) goTo(goal + (dx < 0 ? 1 : -1));
       touch = null;
     });
     addEventListener('hashchange', () => {
